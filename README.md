@@ -4,7 +4,7 @@
 >
 > 定制内容：视频声音开关、手机页文件互传、装完自动删包、提取安装包、服务自愈（FD 泄漏 / 假死）、存储目录回退，并摘入上游 #1857（Android 5 静音崩溃）与 #1945（关键帧软解回退）。
 >
-> - **下载安装包** → [Releases](https://github.com/shushengfengliu/aerial/releases)（当前 3.5 / versionCode 305）
+> - **下载安装包** → [Releases](https://github.com/shushengfengliu/aerial/releases)（当前 3.6 / versionCode 306）
 > - **改动明细与版本对应** → [YEHANG.md](YEHANG.md)
 > - **官方原版** → [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv)
 

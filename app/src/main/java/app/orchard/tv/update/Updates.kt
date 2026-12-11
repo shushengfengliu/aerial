@@ -50,8 +50,16 @@ import java.util.Locale
 object Updates {
     private const val TAG = "AerialUpdates"
     private const val PREFS = "updates"
-    private const val VERSION_URL = "https://aerial.qust.me/download/version.txt"
-    private const val NOTES_URL = "https://aerial.qust.me/download/notes.json"
+    /**
+     * This build's own release channel (shushengfengliu/aerial), not the upstream site. The
+     * update belongs to this fork: its APK is signed with this fork's key, so an upstream
+     * build would fail sameSigner anyway, and an upstream version number would only raise an
+     * update nobody can install. Offline in China, the check simply fails and is retried later.
+     */
+    private const val VERSION_URL =
+        "https://github.com/shushengfengliu/aerial/releases/latest/download/version.txt"
+    private const val NOTES_URL =
+        "https://github.com/shushengfengliu/aerial/releases/latest/download/notes.json"
 
     /**
      * A source that delivers less than [STALL_BYTES] in [STALL_MS] is given up for the next one
@@ -589,7 +597,7 @@ object Updates {
      */
     @Volatile var testApk: File? = null
 
-    /** The website first (reachable in China), then GitHub. Returns the APK's info once it parses. */
+    /** This fork's own release, and only it: upstream builds cannot replace this APK. */
     private suspend fun downloadFrom(context: Context, file: File): PackageInfo? {
         testApk?.takeIf { it.isFile }?.let { test ->
             file.parentFile?.mkdirs()
@@ -599,8 +607,7 @@ object Updates {
         }
         val name = "aerial-${BuildConfig.FLAVOR}.apk"
         val sources = listOf(
-            "https://aerial.qust.me/download/$name",
-            "https://github.com/pengchujin/aerial-tv/releases/latest/download/$name",
+            "https://github.com/shushengfengliu/aerial/releases/latest/download/$name",
         )
         for (url in sources) {
             val ok = runCatching { download(url, file) }
