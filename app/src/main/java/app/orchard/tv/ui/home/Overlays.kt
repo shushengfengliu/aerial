@@ -155,6 +155,8 @@ fun AppMenu(
     onMove: (String) -> Unit,
     onHide: (String) -> Unit,
     onInfo: (String) -> Unit,
+    /** Copies the app's own APK into the folder the phone page lists, to take off the TV. */
+    onExtract: (String) -> Unit,
     onUninstall: (String) -> Unit,
     onUnpin: (String) -> Unit,
     onResetIcon: (String) -> Unit,
@@ -261,7 +263,11 @@ fun AppMenu(
                                 if (customIcon) {
                                     MenuRow(Glyph.Photo, stringResource(R.string.menu_reset_icon), { onResetIcon(shownApp.key) })
                                 }
-                                if (shownApp.shortcut == null) MenuRow(Glyph.Info, stringResource(R.string.menu_info), { onInfo(shownApp.key) })
+                                if (shownApp.shortcut == null) {
+                                    MenuRow(Glyph.Info, stringResource(R.string.menu_info), { onInfo(shownApp.key) })
+                                    // The package it was installed from, for a phone to take away.
+                                    MenuRow(Glyph.Download, stringResource(R.string.menu_extract), { onExtract(shownApp.key) })
+                                }
                             }
                             // What the TV starts on, for homes that switch it on to watch television.
                             val boots = shownApp.source?.let { it.id == AerialSettings.bootSource } ?: (shownApp.key == AerialSettings.bootApp)

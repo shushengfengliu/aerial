@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The downloaded update, handed to the system installer (update/Updates.kt). -->
+<!-- The downloaded update, handed to the system installer (update/Updates.kt); and the files the
+     phone page keeps — the card's Download/Aerial, or the app's own storage when no card is in —
+     handed to the installer by PhoneServer.fileInstall. -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <external-path name="card" path="Download/Aerial/" />
+    <files-path name="downloads" path="downloads/" />
 </paths>

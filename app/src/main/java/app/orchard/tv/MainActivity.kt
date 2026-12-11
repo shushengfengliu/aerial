@@ -52,6 +52,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.orchard.tv.apps.AppEntry
+import app.orchard.tv.apps.AppExtract
 import app.orchard.tv.apps.CustomIcons
 import app.orchard.tv.apps.IconLibrary
 import app.orchard.tv.apps.AppNames
@@ -339,6 +340,7 @@ class MainActivity : ComponentActivity() {
                     onOpen = ::open,
                     onAppInfo = { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", it, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                     onUninstall = { open(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", it, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                    onExtract = ::extractApp,
                     // Posted so the key-up of the Back press that started it does not end it at once.
                     // One at a time, and dropped by the next key or touch (see dispatchKeyEvent).
                     onStartScreensaver = { idleHandler.removeCallbacks(startAsked); idleHandler.postDelayed(startAsked, 150) },
@@ -1302,6 +1304,24 @@ class MainActivity : ComponentActivity() {
     private fun allowInputThroughHome(intent: Intent) {
         val pkg = intent.component?.packageName ?: intent.`package` ?: return
         if (pkg != packageName && isHomeApp(pkg)) HomeGuardService.allowStockLauncher(this)
+    }
+
+    /**
+     * Puts an installed app's own package into Download/Aerial, the folder the phone page lists,
+     * so it can be taken off the TV: firmware apps often exist nowhere else. Read-only on the app
+     * itself, and on a thread of its own — a system app's package can be tens of megabytes.
+     */
+    private fun extractApp(pkg: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val name = AppExtract.toDownloads(this@MainActivity, pkg)
+            launch(Dispatchers.Main) {
+                Toast.makeText(
+                    this@MainActivity,
+                    if (name != null) getString(R.string.extract_done, name) else getString(R.string.extract_failed),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
     }
 
     private fun open(intent: Intent) {

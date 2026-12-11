@@ -209,6 +209,12 @@ fun WallpaperSheet(
                         listOf(false to R.string.st_play_still, true to R.string.st_play_always),
                         AerialSettings.wallpaperAlwaysMoves, AerialSettings::chooseWallpaperAlwaysMoves, first = true,
                     )
+                    // This build's own row: whether the films are heard through the TV's volume.
+                    Choices(
+                        R.string.st_sound, stringResource(R.string.st_sound_hint), note,
+                        listOf(false to R.string.st_sound_off, true to R.string.st_sound_on),
+                        AerialSettings.videoSound, AerialSettings::chooseVideoSound,
+                    )
                 }
                 // Only for "My Photos, in turn": how often the next photo comes (issue #1314).
                 if (Wallpapers.selectedId == Wallpapers.ROTATE_PHOTOS) Group { note ->

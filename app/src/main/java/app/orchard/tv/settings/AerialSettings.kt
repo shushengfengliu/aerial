@@ -172,6 +172,19 @@ object AerialSettings {
      */
     var wallpaperAlwaysMoves by mutableStateOf(false); private set
 
+    /**
+     * Whether the owner's own films play their sound (wallpaper and screensaver alike). Aerial
+     * mutes them upstream; this build leaves the choice to the owner, on by default.
+     */
+    var videoSound by mutableStateOf(true); private set
+
+    /**
+     * Whether an APK sent from the phone page is deleted once the TV has installed it. On by
+     * default: the download folder is a way in, not a shelf, and the same version usually comes
+     * again. Off keeps every package for copying back or installing twice.
+     */
+    var autoDeleteApk by mutableStateOf(true); private set
+
     /** The weather beside the clock; off for those who want the time alone (issue #472). */
     var showWeather by mutableStateOf(true); private set
 
@@ -260,6 +273,8 @@ object AerialSettings {
         homePlate = prefs.getBoolean("home_plate", true)
         chosenAllNames = prefs.getBoolean("show_all_names", false)
         wallpaperAlwaysMoves = prefs.getBoolean("wallpaper_always_moves", false)
+        videoSound = prefs.getBoolean("video_sound", true)
+        autoDeleteApk = prefs.getBoolean("auto_delete_apk", true)
         showWeather = prefs.getBoolean("show_weather", true)
         screensaverClock = prefs.getBoolean("screensaver_clock", true)
         screensaverCaption = prefs.getBoolean("screensaver_caption", true)
@@ -378,6 +393,16 @@ object AerialSettings {
     fun chooseWallpaperAlwaysMoves(on: Boolean) {
         wallpaperAlwaysMoves = on
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("wallpaper_always_moves", on) }
+    }
+
+    fun chooseVideoSound(on: Boolean) {
+        videoSound = on
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("video_sound", on) }
+    }
+
+    fun chooseAutoDeleteApk(on: Boolean) {
+        autoDeleteApk = on
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("auto_delete_apk", on) }
     }
 
     fun chooseShowWeather(on: Boolean) {

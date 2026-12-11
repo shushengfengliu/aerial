@@ -29,6 +29,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import app.orchard.tv.settings.AerialSettings
 import app.orchard.tv.ui.components.FilmSlot
 import app.orchard.tv.system.DiagLog
 import app.orchard.tv.wallpaper.ScreensaverVideo
@@ -79,8 +80,8 @@ private fun LocalFilms(
             DefaultLoadControl.Builder().setTargetBufferBytes(12 * 1024 * 1024)
                 .setBufferDurationsMs(5_000, 15_000, 500, 1_000).build(),
         ).build().apply {
-            volume = 0f
-            trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+            // As the wallpaper: the owner's choice, read again each time the screensaver opens.
+            volume = if (AerialSettings.videoSound) 1f else 0f
             repeatMode = Player.REPEAT_MODE_ALL
             videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
         }

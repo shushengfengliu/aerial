@@ -1,16 +1,24 @@
 package app.orchard.tv.wallpaper
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import app.orchard.tv.apps.AppCatalog
-import app.orchard.tv.apps.FOLDER_KEY_PREFIX
 import app.orchard.tv.apps.AppEntry
+import app.orchard.tv.apps.AppExtract
+import app.orchard.tv.apps.FOLDER_KEY_PREFIX
 import app.orchard.tv.apps.AppNames
 import app.orchard.tv.apps.CustomIcons
 import app.orchard.tv.apps.IconLibrary
@@ -42,6 +50,8 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.net.Inet4Address
 import java.security.SecureRandom
 
@@ -114,6 +124,7 @@ class PhoneServer private constructor(private val context: Context, private val 
                     val on = f["on"] == "1"
                     val known = when (f["key"]) {
                         "wallpaperAlwaysMoves" -> { onMain { AerialSettings.chooseWallpaperAlwaysMoves(on) }; true }
+                        "autoDeleteApk" -> { onMain { AerialSettings.chooseAutoDeleteApk(on) }; true }
                         "showWeather" -> { onMain { AerialSettings.chooseShowWeather(on) }; true }
                         "screensaverClock" -> { onMain { AerialSettings.chooseScreensaverClock(on) }; true }
                         "screensaverCaption" -> { onMain { AerialSettings.chooseScreensaverCaption(on) }; true }
@@ -138,6 +149,10 @@ class PhoneServer private constructor(private val context: Context, private val 
                     if (removed) onMain { Wallpapers.videosChanged() }
                     json(state().put("removed", removed))
                 }
+                session.method == Method.POST && path == "/api/files/send" -> fileSend(session)
+                session.method == Method.GET && path == "/api/files/get" -> fileGet(session)
+                session.method == Method.POST && path == "/api/files/delete" -> fileDelete(session)
+                session.method == Method.POST && path == "/api/files/install" -> fileInstall(session)
                 path.startsWith("/tile/") -> tile(java.net.URLDecoder.decode(path.removePrefix("/tile/"), "UTF-8"), own = session.parameters["art"]?.firstOrNull() == "own")
                 path.startsWith("/library/") -> libraryPicture(java.net.URLDecoder.decode(path.removePrefix("/library/"), "UTF-8"), session.parameters["c"]?.firstOrNull())
                 session.method == Method.POST && path == "/api/icon" -> icon(session)
@@ -262,9 +277,11 @@ class PhoneServer private constructor(private val context: Context, private val 
                 ScreensaverVideos.all(context).forEach { put(JSONObject().put("id", it.id).put("name", it.name)) }
             })
             .put("videoRoom", ScreensaverVideos.room(context))
+            .put("files", filesJson())
             .put("focusStyle", AerialSettings.focusStyle.key)
             .put("kids", kidsState())
             .put("wallpaperAlwaysMoves", AerialSettings.wallpaperAlwaysMoves)
+            .put("autoDeleteApk", AerialSettings.autoDeleteApk)
             .put("showWeather", AerialSettings.showWeather)
             .put("screensaverClock", AerialSettings.screensaverClock)
             .put("screensaverCaption", AerialSettings.screensaverCaption)
@@ -464,6 +481,158 @@ class PhoneServer private constructor(private val context: Context, private val 
         }
     }
 
+    // ---- Files: what the phone sends that is neither a wallpaper nor a film (an APK, a document),
+    // and taking it back. They go to the TV's own Download folder, where a file manager finds them
+    // too, and an APK installs from the page without a cable (issue: file transfer in the page).
+
+    private fun filesDir(): File = AppExtract.downloadsDir(context)
+
+    /** The name as it will be on the TV: no path, nothing that climbs out of the folder. */
+    private fun plainName(raw: String): String? {
+        val name = raw.substringAfterLast('/').substringAfterLast('\\').trim()
+        return name.takeIf { it.isNotEmpty() && it != "." && it != ".." && it.length <= 120 }
+    }
+
+    private fun filesJson(): JSONArray = JSONArray().apply {
+        filesDir().listFiles()
+            ?.filter { it.isFile && !it.name.startsWith(".import-") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.take(200)
+            ?.forEach { put(JSONObject().put("name", it.name).put("size", it.length()).put("time", it.lastModified())) }
+    }
+
+    /**
+     * The bytes as the body and the name in the address, as [video] does: a phone may send a 4 GB
+     * film's worth of anything, and NanoHTTPD's own body parsing maps that into a 32-bit TV's memory.
+     */
+    private fun fileSend(session: IHTTPSession): Response {
+        val length = session.headers["content-length"]?.toLongOrNull() ?: 0L
+        val name = plainName(session.parameters["name"]?.firstOrNull().orEmpty())
+        val dir = filesDir()
+        // A stray or hostile upload must not fill the TV: leave a margin, as the film store does.
+        if (name == null || length <= 0 || length > MAX_FILE || length > dir.usableSpace - 64L * 1024 * 1024) {
+            return json(state().put("saved", false)).apply { closeConnection(true) }
+        }
+        val part = File(dir, ".import-${System.nanoTime()}")
+        val started = SystemClock.elapsedRealtime()
+        val saved = try {
+            part.outputStream().use { out ->
+                val buffer = ByteArray(256 * 1024)
+                var left = length
+                while (left > 0) {
+                    // A phone that goes away mid-upload must not hold the worker: the socket read
+                    // timeout covers a stall, this covers a drip that never ends.
+                    if (SystemClock.elapsedRealtime() - started > 10 * 60_000L) throw IOException("upload stalled")
+                    val n = session.inputStream.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    // A refused or broken upload leaves unread bytes behind; do not read them as
+                    // the next request.
+                    if (n < 0) return json(state().put("saved", false)).apply { closeConnection(true) }
+                    out.write(buffer, 0, n)
+                    left -= n
+                }
+            }
+            val target = File(dir, name)
+            if (target.exists()) target.delete()
+            part.renameTo(target)
+        } catch (e: IOException) {
+            Log.w(TAG, "file upload broke off", e)
+            false
+        } finally { part.delete() }
+        return json(state().put("saved", saved).put("file", if (saved) name else ""))
+    }
+
+    private fun fileGet(session: IHTTPSession): Response {
+        val name = plainName(session.parameters["name"]?.firstOrNull().orEmpty())
+        val file = name?.let { File(filesDir(), it) }
+        if (file == null || !file.isFile || file.length() <= 0) return text(Response.Status.NOT_FOUND, "Not found")
+        val stream = file.inputStream()
+        // NanoHTTPD's own send() closes the body stream only on the happy path: a phone that drops
+        // the connection mid-download leaves the stream — and its file descriptor — open. Enough of
+        // those and accept() starts failing while the server thread still looks alive (#leak).
+        return object : Response(Response.Status.OK, "application/octet-stream", stream, file.length()) {
+            override fun send(outputStream: OutputStream) {
+                try {
+                    super.send(outputStream)
+                } finally {
+                    runCatching { stream.close() }
+                }
+            }
+        }.apply {
+            addHeader("Content-Disposition", "attachment; filename=\"${name.replace("\"", "")}\"")
+        }
+    }
+
+    private fun fileDelete(session: IHTTPSession): Response {
+        val name = plainName(form(session)["name"].orEmpty())
+        val removed = name != null && File(filesDir(), name).let { it.isFile && it.delete() }
+        return json(state().put("removed", removed))
+    }
+
+    /** An APK that has just arrived: the TV's own installer, with the owner's confirmation. */
+    private fun fileInstall(session: IHTTPSession): Response {
+        val name = plainName(form(session)["name"].orEmpty())
+        val file = name?.let { File(filesDir(), it) }
+        if (file == null || !file.isFile || !file.name.endsWith(".apk", ignoreCase = true)) {
+            return json(state().put("started", false))
+        }
+        // The package it carries, so the page can tell when the TV has finished with it.
+        val pkg = runCatching {
+            context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)?.packageName
+        }.getOrNull()
+        // A file in the app's own storage is unreadable to the system installer by path, so it is
+        // handed over as a content:// URI; a card file goes the same way, one route for both.
+        val uri = runCatching {
+            FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        }.getOrElse { Uri.fromFile(file) }
+        val started = runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                },
+            )
+            true
+        }.getOrDefault(false)
+        if (!started) Log.w(TAG, "no installer took $name")
+        if (started && pkg != null) watchInstall(file, pkg)
+        return json(state().put("started", started))
+    }
+
+    /**
+     * Drops [file] once the TV has installed [pkg], when the owner keeps
+     * [AerialSettings.autoDeleteApk] on. The installer's own report is the only sign that the
+     * package is in: an install the owner backs out of never sends it, and the file stays.
+     */
+    private fun watchInstall(file: File, pkg: String) {
+        if (!AerialSettings.autoDeleteApk) return
+        val app = context.applicationContext ?: context
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        val handler = Handler(Looper.getMainLooper())
+        var receiver: BroadcastReceiver? = null
+        fun stop() {
+            receiver?.let { runCatching { app.unregisterReceiver(it) } }
+            receiver = null
+        }
+        receiver = object : BroadcastReceiver() {
+            override fun onReceive(from: Context, intent: Intent) {
+                if (intent.data?.schemeSpecificPart != pkg) return
+                stop()
+                handler.removeCallbacksAndMessages(null)
+                // The installer may still hold the file for a moment after it reports.
+                handler.postDelayed({
+                    if (!file.delete()) handler.postDelayed({ file.delete() }, 3000)
+                }, 1500)
+            }
+        }
+        runCatching { app.registerReceiver(receiver, filter) }.onFailure { stop() }
+        // An install nobody answers leaves the file where it is, and the watch does not live on.
+        handler.postDelayed({ stop() }, 5 * 60 * 1000L)
+    }
+
     private fun upload(session: IHTTPSession): Response {
         if (tooLarge(session)) return text(Response.Status.BAD_REQUEST, "too large")
         val files = HashMap<String, String>()
@@ -596,11 +765,16 @@ class PhoneServer private constructor(private val context: Context, private val 
         private const val TAG = "AerialPhone"
         /** Enough for a batch of phone photos at full size. */
         private const val MAX_UPLOAD = 200L * 1024 * 1024
+        /** One file of one's own, streamed: the free space itself is the real ceiling. */
+        private const val MAX_FILE = 4L * 1024 * 1024 * 1024
         /** As for an input's name: Home's caption has room for about this much. */
         private const val FOLDER_NAME_MAX = 24
 
         @Volatile
         private var running: PhoneServer? = null
+
+        @Volatile
+        private var watchdog: Thread? = null
 
         /**
          * Listens for as long as Aerial runs, from Home's start (MainActivity.startWork), so a
@@ -614,9 +788,40 @@ class PhoneServer private constructor(private val context: Context, private val 
                 PhoneServer(context.applicationContext, token(context)).also {
                     it.start(SOCKET_READ_TIMEOUT, true)
                     running = it
+                    watch(context.applicationContext)
                 }
             }.onFailure { Log.w(TAG, "could not listen", it) }.getOrNull()
         }
+
+        /**
+         * NanoHTTPD's accept thread can still report alive while its socket answers nothing: a
+         * leaked descriptor ends in every accept() failing, and isAlive() cannot see that. This
+         * connects to the port itself and rebuilds the server when nothing comes back, so a stuck
+         * page heals without the owner restarting the TV.
+         */
+        private fun watch(context: Context) {
+            if (watchdog?.isAlive == true) return
+            watchdog = Thread {
+                while (true) {
+                    try {
+                        Thread.sleep(60_000)
+                    } catch (e: InterruptedException) {
+                        return@Thread
+                    }
+                    if (answering()) continue
+                    Log.w(TAG, "phone page stopped answering, restarting")
+                    runCatching { running?.stop() }
+                    runCatching { Thread.sleep(800) }
+                    running = null
+                    listen(context)
+                }
+            }.apply { isDaemon = true; name = "phone-page-watch" }.also { it.start() }
+        }
+
+        private fun answering(): Boolean = runCatching {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", PORT), 1500) }
+            true
+        }.getOrDefault(false)
 
         /** The address to put in the QR code, listening first if need be, or null offline. */
         fun start(context: Context): String? {

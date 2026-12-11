@@ -27,6 +27,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import app.orchard.tv.ui.components.FilmSlot
 import app.orchard.tv.settings.AerialSettings
@@ -162,9 +163,15 @@ fun VideoWallpaper(
         // The first film's shape, where it has played before: the view and the scaling are right
         // from its first frame, not after it (TCL MT5879 showed a turned film squeezed for a moment).
         if (first >= 0) filmShapes[films[first].id]?.let { shape = it }
-        return ExoPlayer.Builder(context).build().apply {
-            volume = 0f
-            trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+        return ExoPlayer.Builder(context).setLoadControl(
+            // A 1.5 GB Hi3751 board: the default buffers (tens of MB) buy nothing for a local film
+            // and cost the memory Home needs. Same budget as the screensaver's player.
+            DefaultLoadControl.Builder().setTargetBufferBytes(12 * 1024 * 1024)
+                .setBufferDurationsMs(5_000, 15_000, 500, 1_000).build(),
+        ).build().apply {
+            // The owner chose whether their films are heard (Personalize > Sound). Off keeps the
+            // track selected but silent, so toggling it does not cost a re-buffer.
+            volume = if (AerialSettings.videoSound) 1f else 0f
             repeatMode = Player.REPEAT_MODE_ALL
             // Filled to the edges whatever its shape: a wallpaper has no bars.
             videoScalingMode = scalingFor(shape)
@@ -374,6 +381,11 @@ fun VideoWallpaper(
             delay(KEEP_STOPPED_MS)
             release()
         }
+    }
+    // The choice may change while this film is up (Personalize > Wallpapers > Sound): take it at
+    // once, not at the next film. Off keeps the track selected, so switching costs no re-buffer.
+    LaunchedEffect(AerialSettings.videoSound) {
+        player?.volume = if (AerialSettings.videoSound) 1f else 0f
     }
     LaunchedEffect(keep) {
         if (!keep && !play && player != null && cover.value == 0f) letGo()

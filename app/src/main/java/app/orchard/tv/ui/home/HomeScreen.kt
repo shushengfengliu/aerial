@@ -285,6 +285,8 @@ fun HomeScreen(
     onLaunch: (AppEntry, Rect?) -> Unit,
     onOpen: (Intent) -> Unit,
     onAppInfo: (String) -> Unit,
+    /** Writes the app's own APK to the TV's Download/Aerial, where the phone page offers it. */
+    onExtract: (String) -> Unit,
     onUninstall: (String) -> Unit,
     onStartScreensaver: () -> Unit,
 ) {
@@ -1015,6 +1017,7 @@ fun HomeScreen(
                 vm.hide(key)
             },
             onInfo = { closeMenu(); onAppInfo(it) },
+            onExtract = { closeMenu(); onExtract(it) },
             onUninstall = { closeMenu(); onUninstall(it) },
             onUnpin = { key ->
                 closeMenu()

@@ -378,6 +378,14 @@
   </div>
   <p class="foot" id="wxHint"></p>
 
+  <h2 data-i18n="files_h"></h2>
+  <div class="list">
+    <label class="item tint center" id="fileUp"><span data-i18n="files_upload"></span><input id="filePick" type="file" multiple hidden></label>
+  </div>
+  <div class="list"><label class="item"><span class="txt" data-i18n="files_auto_delete"></span><input class="switch" type="checkbox" id="swAutoDelete" data-setting="autoDeleteApk"></label></div>
+  <div class="list" id="fileList"></div>
+  <p class="foot" data-i18n="files_hint"></p>
+
   <div id="moreKids"></div>
   <h2 data-i18n="this_tv"></h2>
   <div class="list">
@@ -424,7 +432,7 @@ let state = null, stateJson = '';
 
 // The language: ?lang=ru in the address, else the one picked under More (kept on the phone), else the
 // first of the phone's preferred languages that has a table, else English. Keys are in KEYS, one array of texts per language.
-const KEYS = ["screensaver", "screensaver_short", "ss_aerial", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_aerial", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "kids_h", "elders_h", "kids_used", "kids_left", "kids_nolimit", "kids_allowed", "kids_lock_day", "kids_lock_late", "kids_lock_break", "kids_pin_ph", "kids_unlock", "kids_wrong", "kids_need_pin", "kids_locked_foot", "kids_add", "kids_day", "kids_leave_k", "kids_leave_e", "kids_paused", "kids_resume", "kids_min", "kids_hm", "kids_erase", "kids_hr", "kids_both", "kids_off_line", "kids_settings", "kids_no_pin", "kids_pin_foot", "ks_meta", "ks_on", "ks_on_sub", "ks_block", "ks_block_sub", "ks_block_noguard", "ks_time_h", "ks_weekday", "ks_weekend", "ks_minutes", "ks_nolimit", "ks_window", "ks_from", "ks_to", "ks_break", "ks_break_every", "ks_break_len", "ks_time_foot", "ks_apps", "ks_apps_sub", "ks_input", "ks_save", "ks_saved", "ks_invalid", "ks_for", "wx_temp", "ss_sleep", "hint_sleep", "power_off", "power_off_confirm", "power_off_done", "power_off_fail", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none"];
+const KEYS = ["screensaver", "screensaver_short", "ss_aerial", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_aerial", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "kids_h", "elders_h", "kids_used", "kids_left", "kids_nolimit", "kids_allowed", "kids_lock_day", "kids_lock_late", "kids_lock_break", "kids_pin_ph", "kids_unlock", "kids_wrong", "kids_need_pin", "kids_locked_foot", "kids_add", "kids_day", "kids_leave_k", "kids_leave_e", "kids_paused", "kids_resume", "kids_min", "kids_hm", "kids_erase", "kids_hr", "kids_both", "kids_off_line", "kids_settings", "kids_no_pin", "kids_pin_foot", "ks_meta", "ks_on", "ks_on_sub", "ks_block", "ks_block_sub", "ks_block_noguard", "ks_time_h", "ks_weekday", "ks_weekend", "ks_minutes", "ks_nolimit", "ks_window", "ks_from", "ks_to", "ks_break", "ks_break_every", "ks_break_len", "ks_time_foot", "ks_apps", "ks_apps_sub", "ks_input", "ks_save", "ks_saved", "ks_invalid", "ks_for", "wx_temp", "ss_sleep", "hint_sleep", "power_off", "power_off_confirm", "power_off_done", "power_off_fail", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none","files_h","files_upload","files_hint","files_empty","files_install","files_save","confirm_file_delete","toast_file_deleted","toast_files_added","toast_install","toast_install_fail","sending_file","files_auto_delete"];
 const TEXTS = {
  "zh": [
   "屏幕保护程序",
@@ -635,7 +643,20 @@ const TEXTS = {
   "图标库没加载出来：电视或手机连不上 Aerial 官网。",
   "搜索 App 名称或包名",
   "没有找到。换个叫法试试，或者输入包名。"
- ],
+ ,
+  "文件",
+  "选择文件上传",
+  "上传的文件放在电视的 Download/Aerial 里；APK 可以在下面直接安装。",
+  "电视上还没有文件",
+  "安装",
+  "下载",
+  "从电视上删除「{name}」？",
+  "已删除",
+  "已上传 {n} 个，失败 {failed} 个",
+  "已打开电视上的安装界面",
+  "电视上没有响应，安装界面打不开",
+  "正在上传 {n}/{total}",
+  "装完自动删掉安装包"],
  "en": [
   "Screensaver",
   "Screensaver",
@@ -845,7 +866,20 @@ const TEXTS = {
   "The icon library did not load: the TV or the phone cannot reach Aerial's website.",
   "Search an app name or package",
   "Nothing found. Try another name for it, or its package name."
- ],
+ ,
+  "Files",
+  "Send files",
+  "What you send lands in the TV's Download/Aerial; an APK installs from here.",
+  "No files on the TV yet",
+  "Install",
+  "Save",
+  "Delete \"{name}\" from the TV?",
+  "Deleted",
+  "{n} sent, {failed} failed",
+  "The TV's installer is open",
+  "The TV did not answer; no installer opened",
+  "Sending {n}/{total}",
+  "Delete the APK once it installs"],
  "ru": [
   "Заставка",
   "Заставка",
@@ -1818,6 +1852,72 @@ window.addEventListener('drop', e => {
   if (videos.length) sendVideos(videos);
 });
 
+/* Files: what the phone sends that is not a wallpaper or a film, and taking it back. */
+function sizeText(n) {
+  if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n >= 1024) return Math.round(n / 1024) + ' KB';
+  return n + ' B';
+}
+function renderFiles() {
+  $('#swAutoDelete').checked = state.autoDeleteApk !== false;
+  const list = $('#fileList'); list.replaceChildren();
+  const files = state.files || [];
+  if (!files.length) {
+    const row = el('div', 'item');
+    const txt = el('span', 'txt', t('files_empty')); txt.style.color = 'var(--secondary)';
+    row.appendChild(txt); list.appendChild(row); return;
+  }
+  for (const f of files) {
+    const row = el('div', 'item');
+    const txt = el('span', 'txt');
+    txt.appendChild(el('span', '', f.name));
+    txt.appendChild(el('span', 'sub', sizeText(f.size)));
+    row.appendChild(txt);
+    if (/\.apk$/i.test(f.name)) {
+      const b = el('button', 'link', t('files_install'));
+      b.onclick = () => installFile(f.name, b); row.appendChild(b);
+    }
+    const a = el('a', 'link', t('files_save'));
+    a.href = base + 'api/files/get?name=' + encodeURIComponent(f.name);
+    a.setAttribute('download', f.name); a.style.marginLeft = '14px';
+    row.appendChild(a);
+    const del = el('button', 'link', t('aria_delete')); del.style.color = 'var(--danger)';
+    del.onclick = async () => {
+      if (!confirm(t('confirm_file_delete', { name: f.name }))) return;
+      del.disabled = true;
+      try { take(await api('api/files/delete', { name: f.name })); toast(t('toast_file_deleted')); }
+      catch (e) { del.disabled = false; toast(t('toast_send_fail')); }
+    };
+    row.appendChild(del); list.appendChild(row);
+  }
+}
+async function installFile(name, btn) {
+  btn.disabled = true;
+  try { const next = await api('api/files/install', { name }); toast(t(next.started ? 'toast_install' : 'toast_install_fail')); }
+  catch (e) { toast(t('toast_install_fail')); }
+  btn.disabled = false;
+}
+let sendingFiles = 0;
+$('#filePick').onchange = e => sendFiles([...e.target.files]);
+async function sendFiles(files) {
+  if (!files.length || $('#filePick').disabled) return;
+  const pick = $('#filePick'), label = $('#fileUp span');
+  pick.disabled = true; sendingFiles = 0;
+  for (const [i, f] of files.entries()) {
+    label.textContent = t('sending_file', { n: i + 1, total: files.length });
+    try {
+      // The file itself as the body, so the TV writes it straight to its place, as a film does.
+      const r = await fetch(base + 'api/files/send?name=' + encodeURIComponent(f.name), { method: 'POST', body: f, headers: pinHeaders({ 'Content-Type': 'application/octet-stream' }) });
+      if (!r.ok) throw new Error(r.status);
+      const next = await r.json(); kidsRefused(next);
+      if (next.saved) { sendingFiles++; take(next); }
+    } catch (err) { /* the rest of the batch still goes */ }
+  }
+  pick.disabled = false; pick.value = ''; label.textContent = t('files_upload');
+  toast(t('toast_files_added', { n: sendingFiles, failed: files.length - sendingFiles }));
+}
+
 /* More tab: focus style and weather. */
 const weatherNames = { clear: t('wx_clear'), partlycloudy: t('wx_partlycloudy'), cloudy: t('wx_cloudy'), fog: t('wx_fog'), rain: t('wx_rain'), snow: t('wx_snow'), thunder: t('wx_thunder') };
 function renderMore() {
@@ -1865,7 +1965,7 @@ async function setting(sw) {
   } catch (e) { sw.checked = !on; toast(t('toast_set_fail')); }
   sw.disabled = false;
 }
-['#swSaverTime', '#swSaverPlace', '#swWeather'].forEach(id => $(id).onchange = () => setting($(id)));
+['#swSaverTime', '#swSaverPlace', '#swWeather', '#swAutoDelete'].forEach(id => $(id).onchange = () => setting($(id)));
 document.querySelectorAll('#focus [data-style]').forEach(b => b.onclick = async () => {
   if (b.dataset.style === state.focusStyle) return;
   try { take(await api('api/focus', { style: b.dataset.style })); toast(t('toast_tv_updated')); } catch (e) { toast(t('toast_set_fail')); }
@@ -2568,6 +2668,7 @@ function render() {
   renderWallpapers();
   renderScreensaver();
   renderMore();
+  renderFiles();
   renderInputs();
   renderArrange(false);
 }

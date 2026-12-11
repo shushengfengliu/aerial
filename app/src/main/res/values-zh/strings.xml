@@ -61,6 +61,9 @@
     <string name="menu_info">应用信息</string>
     <string name="menu_reset_icon">恢复默认图标</string>
     <string name="menu_uninstall">卸载</string>
+    <string name="menu_extract">提取安装包</string>
+    <string name="extract_done">已保存：%1$s</string>
+    <string name="extract_failed">这个应用读不出安装包</string>
     <string name="move_hint">用方向键移动 · 按确定键完成</string>
     <string name="move_hint_touch">用方向键移动，或点一下要放的位置 · 按确定键或点这个 App 完成</string>
 
@@ -262,12 +265,16 @@
     <string name="ss_system_hint">用电视自带的屏保（比如小米的那些画面），Aerial 不再显示自己的屏保。</string>
     <string name="wp_videos_note">你从手机发来的视频，静音、一个接一个播放。和航拍一样会动，按键时停在当前画面。</string>
     <string name="wp_videos_rotate">我的视频 · 轮播</string>
-    <string name="wp_video_note">你从手机发来的这个视频，静音、循环播放。和航拍一样会动，按键时停在当前画面。</string>
+    <string name="wp_video_note">你从手机发来的这个视频，循环播放。和航拍一样会动，按键时停在当前画面；有没有声音在下面选。</string>
     <string name="wp_source_note">这个信号源的实时画面，没有声音，打开这个信号源才有声音。往下选 App 时换成磨砂背景；没有画面时显示深色背景。</string>
     <string name="st_play">播放</string>
     <string name="st_play_still">静止时</string>
     <string name="st_play_always">一直</string>
     <string name="st_play_hint">静止时：在第一排（双排时前两排）停 10 秒后播放，按键停下。一直：按键不停，背景压暗一点；再往下进入其余 App 时停下。</string>
+    <string name="st_sound">声音</string>
+    <string name="st_sound_off">静音</string>
+    <string name="st_sound_on">有声</string>
+    <string name="st_sound_hint">有声：用电视自己的音量播放，和别的声音一样。静音：只有画面，和原版一致。</string>
     <string name="ss_show_time">时间</string>
     <string name="ss_show_time_hint">航拍和照片屏保上的时间。时间和地名会不时挪一点位置，避免烧屏。</string>
     <string name="ss_show_caption">地点</string>
